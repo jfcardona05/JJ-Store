@@ -1,0 +1,8 @@
+# JJ Store
+
+- Consulta DESIGN.md, ARCHITECTURE.md y ROADMAP.md antes de cambiar la plataforma. Actualiza la documentación afectada por tus cambios.
+- Conserva los 27 archivos de references/original. Los HTML de Stitch y sus datos son referencias visuales.
+- Trabaja con Node.js 24. Verifica con npm run lint, npm run typecheck, npm test y npm run build. Ejecuta npm run test:e2e tras el build cuando cambien flujos públicos.
+- Identifica explícitamente los datos e imágenes de demostración. Usa únicamente datos comerciales confirmados al activar el catálogo real.
+- Mantén toda la contabilidad en la hoja independiente de los socios. El panel web gestiona inventario y precio público. La referencia interna permite la conciliación manual.
+- Mantén los secretos en la capa de servidor. Las variables VITE_ son públicas. Las mutaciones del inventario deben exigir autenticación, autorización y validación en servidor.
