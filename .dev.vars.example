@@ -1,0 +1,13 @@
+# Copy to .dev.vars for local Worker diagnostics. HTTPS and exact APP_ORIGIN
+# are required for sign-in. Use a separate remote staging Worker for OAuth.
+ADMIN_ENABLED=
+APP_ORIGIN=
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+OWNER_EMAILS=
+SESSION_SECRET=
+SHEETS_ENDPOINT=
+SHEETS_SECRET=
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=

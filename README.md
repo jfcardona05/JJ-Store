@@ -1,6 +1,6 @@
 # JJ Store
 
-Catálogo de tecnología en Colombia. La primera entrega incluye el sitio público y una fuente de demostración. Cada ficha de ejemplo distingue el estado y el precio ilustrativos del inventario comercial.
+Catálogo de tecnología en Colombia. Incluye un sitio público y un panel de inventario para dos propietarios, con un Worker para autenticación, acceso a Sheets y carga de fotos. La vista estática local usa fichas de demostración identificadas.
 
 ## Ejecutar
 
@@ -25,6 +25,13 @@ npm run test:e2e
 ```
 
 Las pruebas de navegador usan el build de producción. Para usar Chromium del sistema, define `PLAYWRIGHT_CHROMIUM_PATH` con su ruta. Los perfiles de iPhone, Android y tablet emulan tamaño y entrada en Chromium.
+
+## Panel y Worker
+
+El panel de la vista estática muestra el estado de configuración. Para construir y servir la API localmente, ejecuta `npm run build` y `npm run dev:worker`. Sin las integraciones, el Worker devuelve un catálogo público vacío y mantiene cerrado el acceso de propietarios. La autenticación real exige HTTPS y configuración externa.
+
+- Ejecuta `npm run check:staging` después del build para verificar el paquete Cloudflare de pruebas.
+- [Activar y operar el inventario](docs/INVENTARIO.md)
 
 ## Proyecto
 

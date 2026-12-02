@@ -1,3 +1,4 @@
+import { Admin } from './admin'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, BadgeCheck, BatteryCharging, Box, ChevronDown, Gamepad2, Headphones, Camera, Laptop, Menu, MessageCircle, Search, SlidersHorizontal, Smartphone, Tablet, Watch, X } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
@@ -194,10 +195,6 @@ function ProductDetail({ product, catalog }: { product: Product; catalog: Catalo
 
 function Missing() {
   return <section className="shell section empty"><h1>Página no encontrada</h1><Link className="button primary" to="/catalogo">Volver al catálogo <ArrowRight size={17} /></Link></section>
-}
-
-function Admin() {
-  return <section className="shell section admin"><h1>Administración de inventario</h1><p>El acceso de propietarios estará disponible cuando se configure la autenticación de Google y la fuente de inventario.</p><Link to="/" className="button outline"><ArrowLeft size={17} /> Volver al inicio</Link></section>
 }
 
 export function Store({ catalog }: { catalog: CatalogSnapshot }) {
