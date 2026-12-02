@@ -1,18 +1,28 @@
 # Arquitectura
 
-## Implementado
+## React y Cloudflare
 
-React y TypeScript con Vite y rutas públicas mediante React Router. La interfaz usa CSS local, variables de diseño y Lucide. Los estilos se mantienen en CSS para controlar la composición editorial y tener una sola fuente de tokens en esta etapa.
+El catálogo y el panel conservan React, TypeScript, Vite y el sistema visual existente. Cloudflare Workers sirve el build de Vite y enruta `/api/*` al código de servidor antes del fallback de la SPA. En un build servido por el Worker, `/api/catalog` entrega únicamente fichas publicadas y sus campos públicos. Un Worker sin hoja configurada entrega un catálogo vivo vacío. La demo local estática continúa identificada como demostración.
 
-El contrato CatalogSource permite sustituir demoSource por un adaptador HTTP. Product contiene los campos públicos. InventoryProduct agrega referencia, cantidad, visibilidad y metadatos de operación. El servidor futuro construirá un DTO con lista explícita de campos públicos antes de responder. Los filtros públicos se guardan en la URL y funcionan sin persistencia local.
+Las rutas del panel cargan inventario solo después de que el servidor valide la sesión. El cliente recibe la cantidad, las reservas y la versión esperada de cada ficha. El identificador interno permite conciliar manualmente con el archivo financiero separado.
 
-Las rutas directas requieren fallback SPA. GitHub Actions verifica el código y el build. La publicación se configurará cuando se autorice Cloudflare.
+## Identidad y permisos
 
-## Diseño para las siguientes fases
+El Worker inicia Google OAuth con flujo de código, PKCE S256 y estado de corta duración. Intercambia el código desde el servidor y consulta Google UserInfo mediante el token de acceso. Exige un correo verificado de Gmail o Google Workspace que esté en la lista de exactamente dos propietarios. La sesión HMAC usa cookie `__Host-`, `Secure`, `HttpOnly` y `SameSite=Lax`, dura dos horas y vuelve a comprobar la lista de propietarios en cada solicitud. La sesión es de tipo portador. Salir borra la cookie del navegador. Rotar `SESSION_SECRET` revoca todas las sesiones y quitar un correo revoca la autorización de esa cuenta.
 
-- Cloudflare Workers con archivos estáticos y API del mismo origen. Mantener acceso de escritura en el Worker o en una única capa de mutaciones. Confirmar cuotas y conectividad antes de elegir la implementación final.
-- Google Sheets para productos, categorías, reservas y movimientos administrativos. Google Sheets API sirve para lecturas y operaciones por lotes. Las escrituras concurrentes necesitan serialización y comprobación de versión. Evaluar un Apps Script con LockService para mutaciones o un coordinador en Cloudflare si las cuotas lo permiten. Una lectura seguida de una escritura directa a Sheets no ofrece por sí sola control de concurrencia.
-- Google OAuth para los dos socios. Validar emisor, audiencia, expiración, identidad verificada y lista de propietarios en servidor. Usar sesión segura y protección contra solicitudes cruzadas en operaciones de escritura.
-- Cloudinary con carga firmada tras autenticación. Restringir formatos, tamaño y carpeta. Guardar URL y public_id de las fotos. Aplicar políticas de reemplazo y eliminación con el inventario.
-- En stock exige cantidad disponible positiva. Las reservas consumen capacidad y deben registrarse junto al cambio de estado. Cada celular usado es una unidad independiente, con fotos, batería y observaciones propias. Los nuevos idénticos pueden agruparse por configuración.
-- Finanzas en su archivo independiente. La referencia interna permite relacionar manualmente ambos registros. El catálogo muestra el precio público opcional.
+El Worker exige el origen exacto en las mutaciones y evita caché en las respuestas de API. La ausencia de configuración impide abrir sesión. Las credenciales quedan en Cloudflare y las propiedades del script. El navegador recibe solo información de la ficha y estados de acceso.
+
+## Persistencia y concurrencia
+
+Google Sheets contiene una pestaña `Movimientos` con una fila por acción y el estado resultante. Apps Script autentica las solicitudes del Worker con HMAC-SHA-256 y una ventana temporal. El script conserva el diario como fuente de verdad y reconstruye la última versión de cada ficha. Bajo `LockService` compara versión, verifica que la referencia interna sea única y agrega una sola fila para registrar el movimiento y su resultado. El ID de operación evita aplicar dos veces la misma escritura en el diario. Un conflicto se comunica con HTTP 409. Si una conexión cae después de enviar un cambio, recargar el inventario permite comprobar el resultado antes de repetirlo.
+
+El diario está orientado al volumen de una tienda pequeña. Cada consulta reconstruye el inventario leyendo el historial. Si el volumen crece, medir latencia y cuotas antes de migrar el almacenamiento. Conservar copias del diario y evitar ediciones manuales en la pestaña activa.
+
+## Disponibilidad y fotos
+
+- La cantidad en existencia incluye las reservadas. Las libres equivalen a existencia menos reservas. Una venta de reserva reduce las dos cifras. Una venta libre reduce solo el inventario libre. La última venta oculta la ficha agotada. Se pueden publicar referencias nuevas bajo pedido o próximamente sin stock físico.
+- Cada celular usado requiere una ficha por unidad, batería, almacenamiento, color, descripción estética y al menos una foto subida. Una unidad vendida se conserva en el historial. Los equipos nuevos idénticos comparten ficha y cantidad.
+- La carga pasa por el Worker autenticado. El servidor limita el tamaño, comprueba la firma de formato y firma el upload a Cloudinary con un ID aleatorio. Cloudinary genera un JPEG de hasta 1600 px. La ficha admite hasta seis URLs de la carpeta de JJ Store. Las URLs de entrega son públicas si alguien las conoce. Ocultar una ficha la retira del catálogo. Para retirar también una URL distribuida, elimina el activo desde la consola de Cloudinary con invalidación de CDN. Usar solo fotografías comerciales, sin rostros, documentos, IMEI ni seriales visibles.
+- Eliminar una foto del formulario retira su referencia al guardar. Los activos no referenciados se pueden limpiar desde la consola después de comprobar el inventario y las copias.
+
+Consulta [la guía de activación](docs/INVENTARIO.md) para configurar servicios y probar el flujo desde el teléfono.

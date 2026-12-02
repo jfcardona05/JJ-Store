@@ -6,3 +6,6 @@
 - Identifica explícitamente los datos e imágenes de demostración. Usa únicamente datos comerciales confirmados al activar el catálogo real.
 - Mantén toda la contabilidad en la hoja independiente de los socios. El panel web gestiona inventario y precio público. La referencia interna permite la conciliación manual.
 - Mantén los secretos en la capa de servidor. Las variables VITE_ son públicas. Las mutaciones del inventario deben exigir autenticación, autorización y validación en servidor.
+- Mantén las mutaciones de inventario en el Worker y la escritura en el diario firmado de Apps Script. Nunca reescribas las filas existentes de la pestaña `Movimientos`.
+- Conserva el acceso de exactamente dos propietarios, la comprobación de origen y el catálogo público proyectado explícitamente. Los datos de las pruebas de panel son locales al navegador de pruebas.
+- Consulta [la guía de inventario](docs/INVENTARIO.md) antes de tocar autenticación, carga de fotos o despliegues. Verifica un build de Worker sin credenciales y reserva las pruebas reales para un entorno autorizado.

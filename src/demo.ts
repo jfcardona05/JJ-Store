@@ -1,15 +1,8 @@
-import type { CatalogSource, Category, Product } from './catalog'
+import { categories } from './categories'
+import type { CatalogSource, Product } from './catalog'
 
 const media = (file: string) => `/media/${file}.webp`
-const categories: Category[] = [
-  { id: 'celulares', name: 'Celulares', image: media('iphone') },
-  { id: 'computadores', name: 'Computadores', image: media('mac') },
-  { id: 'tablets', name: 'Tablets', image: media('ipad') },
-  { id: 'audio', name: 'Audio', image: media('audio') },
-  { id: 'consolas', name: 'Consolas', image: media('ps5') },
-  { id: 'relojes', name: 'Relojes', image: media('watch') },
-  { id: 'accesorios', name: 'Accesorios', image: media('accesorios') },
-]
+
 
 function example(product: Omit<Product, 'createdAt' | 'photos'>, images: string[], day: number): Product {
   return {
