@@ -6,6 +6,8 @@ import type { Photo } from './catalog'
 import { categories } from './categories'
 import type { Action, InventoryItem } from './inventory'
 
+type UploadedPhoto = Photo & { proof?: string }
+
 interface InventoryResponse { items: InventoryItem[]; photoEnabled: boolean }
 interface Mutation { action: Action; id?: string; version: number; amount?: number; product?: unknown }
 
@@ -213,7 +215,7 @@ function Editor({ item, photoEnabled, busy, cancel, save, titleRef }: {
   save: (product: unknown) => Promise<void>; titleRef: React.RefObject<HTMLHeadingElement | null>
 }) {
   const [condition, setCondition] = useState(item?.condition ?? 'nuevo')
-  const [photos, setPhotos] = useState<Photo[]>(item?.photos ?? [])
+  const [photos, setPhotos] = useState<UploadedPhoto[]>(item?.photos ?? [])
   const [uploading, setUploading] = useState(false)
   const [photoError, setPhotoError] = useState('')
   const used = condition !== 'nuevo'
@@ -222,7 +224,7 @@ function Editor({ item, photoEnabled, busy, cancel, save, titleRef }: {
     setPhotoError('')
     try {
       for (const file of files.slice(0, 6 - photos.length)) {
-        const photo = await api<Photo>('photos', { method: 'POST', body: file })
+        const photo = await api<UploadedPhoto>('photos', { method: 'POST', body: file })
         setPhotos(current => [...current, photo])
       }
     } catch (failure) { setPhotoError(errorText(failure)) }

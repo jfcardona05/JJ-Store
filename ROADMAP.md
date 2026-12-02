@@ -28,6 +28,7 @@
 
 ## Fases 5 y 6 · Validación y publicación
 
-- [ ] Validar autenticación, permisos y concurrencia con servicios reales.
+- [x] Revisar controles del PR y preparar perfil de Cloudflare para pruebas, comandos y guía móvil.
+- [ ] Ejecutar y registrar la matriz de pruebas con ambas cuentas y servicios reales antes de habilitar producción.
 - [ ] Verificar en Safari de iPhone y en dispositivos físicos.
 - [ ] Configurar Cloudflare, HTTPS, despliegue automático y recuperación.

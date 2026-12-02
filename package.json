@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "test:e2e": "playwright test",
     "dev:worker": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy:staging": "wrangler deploy --config wrangler.staging.jsonc",
+    "check:staging": "wrangler deploy --config wrangler.staging.jsonc --dry-run"
   },
   "repository": {
     "type": "git",

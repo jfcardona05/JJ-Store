@@ -1,6 +1,9 @@
+import { equal, hmac } from './crypto.ts'
+import type { Photo } from '../src/catalog.ts'
 import { InventoryError } from '../src/inventory.ts'
 
 export interface CloudinaryEnv {
+  SESSION_SECRET: string
   CLOUDINARY_CLOUD_NAME: string
   CLOUDINARY_API_KEY: string
   CLOUDINARY_API_SECRET: string
@@ -8,7 +11,7 @@ export interface CloudinaryEnv {
 
 const maxSize = 10 * 1024 * 1024
 
-export function photoAllowed(env: CloudinaryEnv, src: string) {
+function photoAllowed(env: CloudinaryEnv, src: string) {
   const prefix = `https://res.cloudinary.com/${env.CLOUDINARY_CLOUD_NAME}/image/upload/v`
   return src.startsWith(prefix) && /^\d+\/jj-store\/[a-f0-9-]{36}\.jpg$/.test(src.slice(prefix.length))
 }
@@ -21,7 +24,21 @@ function accepted(bytes: Uint8Array) {
     || (ascii(4, 8) === 'ftyp' && ['heic', 'heix', 'mif1', 'hevc', 'avif'].includes(ascii(8, 12)))
 }
 
-export async function uploadPhoto(request: Request, env: CloudinaryEnv) {
+const receipt = (env: CloudinaryEnv, actor: string, src: string) =>
+  hmac(env.SESSION_SECRET, JSON.stringify(['photo', actor, src]))
+
+export async function authorizePhotos(incoming: unknown, previous: Photo[], actor: string, env: CloudinaryEnv) {
+  const allowed = new Set(previous.map(photo => photo.src))
+  if (!Array.isArray(incoming) || incoming.length > 6) return allowed
+  for (const photo of incoming) {
+    if (typeof photo?.src !== 'string' || typeof photo.proof !== 'string' || photo.proof.length !== 43) continue
+    const src = photo.src.trim()
+    if (src.length <= 400 && photoAllowed(env, src) && equal(photo.proof, await receipt(env, actor, src))) allowed.add(src)
+  }
+  return allowed
+}
+
+export async function uploadPhoto(request: Request, env: CloudinaryEnv, actor: string) {
   if (!request.body) throw new InventoryError('Selecciona una fotografía.')
   const reader = request.body.getReader()
   const chunks: Uint8Array<ArrayBuffer>[] = []
@@ -60,5 +77,5 @@ export async function uploadPhoto(request: Request, env: CloudinaryEnv) {
   if (!data.secure_url || data.public_id !== params.get('public_id') || !photoAllowed(env, data.secure_url)) {
     throw new InventoryError('No se pudo validar la referencia de la foto.', 502)
   }
-  return { src: data.secure_url, alt: '' }
+  return { src: data.secure_url, alt: '', proof: await receipt(env, actor, data.secure_url) }
 }

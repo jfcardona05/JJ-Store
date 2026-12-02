@@ -3,6 +3,7 @@
   "name": "jj-store",
   "main": "server/index.ts",
   "compatibility_date": "2026-12-02",
+  "workers_dev": false,
   "preview_urls": false,
   "keep_vars": true,
   "assets": {

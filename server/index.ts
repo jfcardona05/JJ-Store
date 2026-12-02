@@ -3,12 +3,14 @@ import { changeProduct, InventoryError, publicProduct, saveProduct } from '../sr
 import type { Action } from '../src/inventory.ts'
 import { finishLogin, identity, login, logout, owners } from './auth.ts'
 import type { AuthEnv } from './auth.ts'
-import { photoAllowed, uploadPhoto } from './photos.ts'
+import { authorizePhotos, uploadPhoto } from './photos.ts'
 import type { CloudinaryEnv } from './photos.ts'
 import { sheets } from './sheets.ts'
 import type { SheetsEnv } from './sheets.ts'
 
 interface Env extends AuthEnv, SheetsEnv, CloudinaryEnv {
+  APP_STAGE?: string
+  ADMIN_ENABLED?: string
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
 
@@ -19,7 +21,10 @@ const json = (body: unknown, status = 200) => Response.json(body, {
 })
 const sheetsReady = (env: Env) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(env.SHEETS_ENDPOINT)
   && env.SHEETS_SECRET?.length >= 32
-const authReady = (env: Env, url: URL) => url.protocol === 'https:' && url.origin === env.APP_ORIGIN
+const stagingOrigin = (env: Env, url: URL) => env.APP_STAGE === 'staging'
+  && /^jj-store-pruebas\.[a-z0-9-]+\.workers\.dev$/.test(url.hostname)
+  && url.protocol === 'https:' && url.origin === env.APP_ORIGIN
+const authReady = (env: Env, url: URL) => stagingOrigin(env, url) && env.ADMIN_ENABLED === 'true'
   && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET && env.SESSION_SECRET?.length >= 32 && owners(env).length === 2
 const photoReady = (env: Env) => /^[a-z0-9_-]+$/.test(env.CLOUDINARY_CLOUD_NAME) && !!env.CLOUDINARY_API_KEY && !!env.CLOUDINARY_API_SECRET
 
@@ -51,8 +56,11 @@ async function mutate(request: Request, env: Env, actor: string) {
   if (input.version !== (current?.version ?? 0)) throw new InventoryError('La ficha cambió. Actualiza el inventario.', 409)
   if (!current && action !== 'save') throw new InventoryError('Selecciona una ficha.', 404)
   if (current?.visibility === 'archivado' && action === 'save') throw new InventoryError('Restaura la ficha antes de editarla.')
+  const allowedPhotos = action === 'save'
+    ? await authorizePhotos(input.product?.photos, current?.photos ?? [], actor, env)
+    : new Set<string>()
   const item = action === 'save'
-    ? saveProduct(input.product, current, categories.map(category => category.id), src => photoReady(env) && photoAllowed(env, src))
+    ? saveProduct(input.product, current, categories.map(category => category.id), src => allowedPhotos.has(src))
     : changeProduct(current!, action, input.amount)
   return sheets(env, { kind: 'append', item, expected: current?.version ?? 0, actor, action, operationId: input.operationId })
 }
@@ -65,7 +73,7 @@ export default {
     try {
       const { method } = request
       if (path === '/api/catalog' && method === 'GET') {
-        const items = sheetsReady(env) ? await sheets(env, { kind: 'list' }) : []
+        const items = stagingOrigin(env, url) && sheetsReady(env) ? await sheets(env, { kind: 'list' }) : []
         return json({ mode: 'live', categories, products: items.filter(item => item.visibility === 'publicado').map(publicProduct) })
       }
       const ready = Boolean(authReady(env, url))
@@ -80,7 +88,7 @@ export default {
       if (path === '/api/inventory' && method === 'POST') return json({ items: await mutate(request, env, actor) })
       if (path === '/api/photos' && method === 'POST') {
         if (!photoReady(env)) throw new InventoryError('La carga de fotos todavía no está configurada.', 503)
-        return json(await uploadPhoto(request, env), 201)
+        return json(await uploadPhoto(request, env, actor), 201)
       }
       return json({ error: 'Ruta no encontrada.' }, 404)
     } catch (error) {

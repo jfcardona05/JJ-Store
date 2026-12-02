@@ -4,8 +4,9 @@ import worker from '../server/index.ts'
 import { equal, hmac, seal } from '../server/crypto.ts'
 import { saveProduct } from '../src/inventory.ts'
 
-const origin = 'https://store.example'
+const origin = 'https://jj-store-pruebas.example.workers.dev'
 const env = {
+  APP_STAGE: 'staging', ADMIN_ENABLED: 'true',
   APP_ORIGIN: origin, GOOGLE_CLIENT_ID: 'fixture', GOOGLE_CLIENT_SECRET: 'fixture',
   OWNER_EMAILS: 'uno@gmail.com,dos@gmail.com', SESSION_SECRET: 'demo-secret'.repeat(4),
   SHEETS_ENDPOINT: 'https://script.google.com/macros/s/test/exec', SHEETS_SECRET: 'sheets-demo'.repeat(4),
@@ -18,8 +19,12 @@ const operationId = 'abcdefab-abcd-abcd-abcd-abcdefabcdef'
 
 test('sin credenciales la API falla cerrada y el catálogo Worker permanece vacío', async () => {
   const unconfigured = { ...env, GOOGLE_CLIENT_SECRET: '', SHEETS_SECRET: '' }
-  assert.equal((await worker.fetch(request('/api/auth/login'), unconfigured)).status, 503)
-  const catalog = await (await worker.fetch(request('/api/catalog'), unconfigured)).json()
+  for (const configuration of [
+    unconfigured, { ...env, ADMIN_ENABLED: '' }, { ...env, APP_STAGE: undefined },
+  ]) assert.equal((await worker.fetch(request('/api/auth/login'), configuration)).status, 503)
+  const otherOrigin = 'https://jj-store.example.workers.dev'
+  assert.equal((await worker.fetch(new Request(otherOrigin + '/api/auth/login'), { ...env, APP_ORIGIN: otherOrigin })).status, 503)
+  const catalog = await (await worker.fetch(request('/api/catalog'), { ...env, APP_STAGE: undefined })).json()
   assert.deepEqual(catalog.products, [])
   assert.equal(catalog.mode, 'live')
 })
@@ -117,5 +122,12 @@ test('Cloudinary requiere una sesión, rechaza archivos no fotográficos y firma
   })
   const response = await upload(new Uint8Array([255, 216, 255, 0]), cookie)
   assert.equal(response.status, 201)
-  assert.match((await response.json()).src, /\.jpg$/)
+  const photo = await response.json()
+  assert.match(photo.src, /\.jpg$/)
+  assert.match(photo.proof, /^[a-zA-Z0-9_-]{43}$/)
+  const { authorizePhotos } = await import('../server/photos.ts')
+  assert.equal((await authorizePhotos([photo], [], 'uno@gmail.com', photoEnv)).has(photo.src), true)
+  assert.equal((await authorizePhotos([photo], [], 'dos@gmail.com', photoEnv)).size, 0)
+  assert.equal((await authorizePhotos([{ src: photo.src }], [], 'uno@gmail.com', photoEnv)).size, 0)
+  assert.equal((await authorizePhotos([{ src: photo.src }], [photo], 'dos@gmail.com', photoEnv)).has(photo.src), true)
 })

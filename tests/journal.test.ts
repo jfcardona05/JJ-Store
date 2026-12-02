@@ -44,6 +44,7 @@ test('el diario valida la firma, evita aplicar dos veces el mismo movimiento y d
   assert.equal(rows.length, 1)
   assert.equal(call(operation).ok, true)
   assert.equal(call(operation).ok, true)
+  assert.equal(call({ ...operation, action: 'archive' }).error, 'conflict')
   assert.equal(rows[1][4], 'email:=fixture@example.com')
   assert.equal(rows.length, 2)
   assert.equal(call({ ...operation, operationId: 'operation-b' }).error, 'conflict')

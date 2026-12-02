@@ -9,3 +9,4 @@
 - Mantén las mutaciones de inventario en el Worker y la escritura en el diario firmado de Apps Script. Nunca reescribas las filas existentes de la pestaña `Movimientos`.
 - Conserva el acceso de exactamente dos propietarios, la comprobación de origen y el catálogo público proyectado explícitamente. Los datos de las pruebas de panel son locales al navegador de pruebas.
 - Consulta [la guía de inventario](docs/INVENTARIO.md) antes de tocar autenticación, carga de fotos o despliegues. Verifica un build de Worker sin credenciales y reserva las pruebas reales para un entorno autorizado.
+- Usa el perfil explícito de Wrangler para pruebas y conserva el panel cerrado en el perfil base. La activación de producción requiere autorización y resultados registrados con las dos cuentas reales.

@@ -30,6 +30,7 @@ Las pruebas de navegador usan el build de producción. Para usar Chromium del si
 
 El panel de la vista estática muestra el estado de configuración. Para construir y servir la API localmente, ejecuta `npm run build` y `npm run dev:worker`. Sin las integraciones, el Worker devuelve un catálogo público vacío y mantiene cerrado el acceso de propietarios. La autenticación real exige HTTPS y configuración externa.
 
+- Ejecuta `npm run check:staging` después del build para verificar el paquete Cloudflare de pruebas.
 - [Activar y operar el inventario](docs/INVENTARIO.md)
 
 ## Proyecto

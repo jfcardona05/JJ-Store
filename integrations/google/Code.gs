@@ -30,9 +30,15 @@ function doPost(e) {
       const latest = new Map();
       for (const row of rows) latest.set(row[1], JSON.parse(row[6]));
       const items = () => ({ ok: true, items: Array.from(latest.values()) });
-      if (!append || rows.some(row => row[0] === command.operationId)) return respond(items());
+      if (!append) return respond(items());
 
       const item = command.item;
+      const actor = 'email:' + command.actor;
+      const existing = rows.find(row => row[0] === command.operationId);
+      if (existing) {
+        return respond(existing[1] === item.id && existing[4] === actor && existing[5] === command.action
+          && existing[6] === JSON.stringify(item) ? items() : { error: 'conflict' });
+      }
       if (item.version !== command.expected + 1 || (latest.get(item.id)?.version || 0) !== command.expected) {
         return respond({ error: 'conflict' });
       }
@@ -44,7 +50,7 @@ function doPost(e) {
       // to keep an unusual but valid Google email from being interpreted as a formula.
       if (last === sheet.getMaxRows()) sheet.insertRowsAfter(last, 100);
       sheet.getRange(last + 1, 1, 1, 7).setValues([[
-        command.operationId, item.id, item.version, item.updatedAt, 'email:' + command.actor, command.action, JSON.stringify(item)
+        command.operationId, item.id, item.version, item.updatedAt, actor, command.action, JSON.stringify(item)
       ]]);
       SpreadsheetApp.flush();
       latest.set(item.id, item);
